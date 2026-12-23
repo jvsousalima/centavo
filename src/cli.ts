@@ -4,11 +4,13 @@
  *
  *   npm run check -- <folder> [--company <CNPJ>] [--json] [--year <file.csv>]
  *
- * It ends with 1 when something doesn't match, so whatever runs it can send a warning.
+ * It ends with 1 when something doesn't match or a file couldn't be read, and with 2 when there was nothing to
+ * check, so whatever runs it can send a warning. Silence never means that nobody looked.
  */
-import { readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { check } from './check/check';
+import { headline } from './check/headline';
 import { count, reais } from './check/finding';
 import { yearCsv } from './check/year';
 import { readFiles } from './read/files';
@@ -26,6 +28,10 @@ if (!folder) {
   console.error('Usage: npm run check -- <folder> [--company <CNPJ>] [--json] [--year <file.csv>]');
   process.exit(2);
 }
+if (!existsSync(folder)) {
+  console.error(`There is no ${folder}`);
+  process.exit(2);
+}
 
 const list = (path: string): string[] => (statSync(path).isDirectory() ? readdirSync(path).flatMap((name) => list(join(path, name))) : /\.(xml|csv|txt|ofx|zip)$/i.test(path) ? [path] : []);
 const read = readFiles(list(folder).map((path) => ({ name: relative(folder, path) || path, bytes: new Uint8Array(readFileSync(path)) })));
@@ -35,7 +41,8 @@ const wrong = result.findings.filter((one) => one.level === 'wrong');
 if (json) console.log(JSON.stringify({ ...result, problems: read.problems }, null, 2));
 else {
   const { counts } = result;
-  console.log(`${result.company?.name ?? 'No company'}: ${count(counts.purchases, 'purchase')}, ${count(counts.sales, 'sale')}, ${count(counts.orders, 'order')}, ${count(counts.movements, 'bank movement')}\n`);
+  console.log(`${result.company?.name ?? 'No company'}: ${count(counts.purchases, 'purchase')}, ${count(counts.sales, 'sale')}, ${count(counts.orders, 'order')}, ${count(counts.movements, 'bank movement')}`);
+  console.log(`${headline(result, read.problems.length)}\n`);
   for (const [level, heading] of [['wrong', "Doesn't match"], ['ask', 'Needs an answer'], ['note', 'Good to know']] as const) {
     const some = result.findings.filter((one) => one.level === level);
     if (!some.length) continue;
@@ -49,4 +56,4 @@ else {
   for (const { file, reason } of read.problems) console.log(`Not read: ${file}. ${reason}`);
 }
 if (yearFile && result.years[0]) writeFileSync(yearFile, `\uFEFF${yearCsv(result.years[0])}`);
-process.exitCode = wrong.length ? 1 : 0;
+process.exitCode = result.counts.purchases + result.counts.sales === 0 ? 2 : wrong.length || read.problems.length ? 1 : 0;

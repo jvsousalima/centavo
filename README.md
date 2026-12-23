@@ -77,7 +77,7 @@ npm install
 npm run check -- path/to/folder --year year.csv
 ```
 
-It ends with 0 when everything matches, 1 when something doesn't and 2 when it can't start, so a scheduled task can send you a warning. `--json` prints everything for another program to read, and `--company <CNPJ>` says which company is yours.
+It ends with 0 when everything matches, 1 when something doesn't or a file couldn't be read, and 2 when there were no invoices to check, so a scheduled task can send you a warning. `--json` prints everything for another program to read, and `--company <CNPJ>` says which company is yours.
 
 To try it with the made-up company:
 

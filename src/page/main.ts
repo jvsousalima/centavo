@@ -2,6 +2,7 @@ import '@fontsource-variable/familjen-grotesk/index.css';
 import '@fontsource-variable/encode-sans/wdth.css';
 import './style.css';
 import type { Result } from '../check/check';
+import { headline } from '../check/headline';
 import { count, reais, type Finding, type Source } from '../check/finding';
 import { yearCsv, type Sums, type Year } from '../check/year';
 import type { Ask, Reply } from './work';
@@ -65,7 +66,7 @@ function show(problems: { file: string; reason: string }[]): void {
   if (!result) return;
   const { findings, counts, company } = result;
   const wrong = findings.filter((one) => one.level === 'wrong');
-  get('many').textContent = wrong.length ? `${count(wrong.length, 'thing')} ${wrong.length === 1 ? "doesn't" : "don't"} match` : 'Everything matches';
+  get('many').textContent = headline(result, problems.length);
   get('crossed').textContent = `${company ? `${company.name}${example ? ', a made-up company' : ''}: ` : ''}${count(counts.purchases, 'purchase')}, ${count(counts.sales, 'sale')}, ${count(counts.orders, 'order')} and ${count(counts.movements, 'bank movement')} were crossed.`;
 
   const top = get('top');
