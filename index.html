@@ -3,7 +3,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Centavo: only what doesn't match</title>
+    <title data-pt="Centavo: só o que não bate">Centavo: only what doesn't match</title>
     <meta name="description" content="Crosses the invoices, orders and bank statement of a Brazilian company, recalculates CBS and IBS with the official tables, and shows only what doesn't match." />
     <meta property="og:url" content="https://centavo-check.vercel.app" />
     <meta property="og:image" content="https://centavo-check.vercel.app/share.jpg" />
@@ -14,6 +14,8 @@
     <meta property="og:image:height" content="628" />
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="theme-color" content="#2c2b8c" />
+    <link rel="alternate" hreflang="en" href="https://centavo-check.vercel.app" />
+    <link rel="alternate" hreflang="pt-BR" href="https://centavo-check.vercel.app/?lang=pt" />
     <link rel="icon" href="/icon.svg" type="image/svg+xml" />
     <script type="module" src="/src/page/main.ts"></script>
   </head>
@@ -21,18 +23,21 @@
     <div class="carbon">
       <header>
         <strong class="brand">Centavo</strong>
-        <nav><a href="#findings">Findings</a><a href="#year">Year</a><a href="#close">How close it is</a><a href="https://github.com/jvsousalima/centavo">GitHub</a></nav>
+        <nav>
+          <a href="#findings" data-pt="Achados">Findings</a><a href="#year" data-pt="Ano">Year</a><a href="#close" data-pt="O quanto acerta">How close it is</a><a href="https://github.com/jvsousalima/centavo">GitHub</a>
+          <span class="language" role="group" aria-label="Language" data-pt-label="Idioma"><button type="button" value="en" lang="en" aria-pressed="true">English</button><button type="button" value="pt" lang="pt-BR" aria-pressed="false">PT-BR</button></span>
+        </nav>
       </header>
       <section id="open" aria-labelledby="title">
         <div class="say">
-          <h1 id="title">Only what doesn't match</h1>
-          <p>Centavo crosses the invoices, the orders and the bank statement of a Brazilian company, works out the new taxes again with the official tables, and leaves out everything that is right.</p>
+          <h1 id="title" data-pt="Só o que não bate">Only what doesn't match</h1>
+          <p data-pt="O Centavo cruza as notas, os pedidos e o extrato bancário de uma empresa brasileira, refaz a conta dos novos impostos com as tabelas oficiais e deixa de fora tudo o que está certo.">Centavo crosses the invoices, the orders and the bank statement of a Brazilian company, works out the new taxes again with the official tables, and leaves out everything that is right.</p>
           <div class="files">
-            <button id="choose" type="button">Open your files</button>
+            <button id="choose" type="button" data-pt="Abrir seus arquivos">Open your files</button>
             <input id="file" type="file" multiple accept=".xml,.zip,.csv,.txt,.ofx" hidden />
-            <button id="back" type="button" class="quiet" hidden>Back to the example</button>
+            <button id="back" type="button" class="quiet" data-pt="Voltar ao exemplo" hidden>Back to the example</button>
           </div>
-          <p class="small">XML or ZIP of the invoices, CSV of the orders, OFX or CSV of the bank. They are read here and never leave this page.</p>
+          <p class="small" data-pt="XML ou ZIP das notas, CSV dos pedidos, OFX ou CSV do banco. Eles são lidos aqui e nunca saem desta página.">XML or ZIP of the invoices, CSV of the orders, OFX or CSV of the bank. They are read here and never leave this page.</p>
           <p id="status" role="status"></p>
         </div>
         <figure id="top"></figure>
@@ -42,62 +47,62 @@
     <main>
       <section id="findings" aria-labelledby="many">
         <div class="heading">
-          <h2 id="many">Reading…</h2>
+          <h2 id="many" data-pt="Lendo…">Reading…</h2>
           <p id="crossed"></p>
         </div>
-        <div id="filters" role="group" aria-label="Which findings to show"></div>
+        <div id="filters" role="group" aria-label="Which findings to show" data-pt-label="Quais achados mostrar"></div>
         <ol id="list"></ol>
         <details id="problems" hidden><summary></summary><ul></ul></details>
       </section>
 
       <section id="year" aria-labelledby="yearTitle">
         <div class="heading">
-          <h2 id="yearTitle">The year</h2>
+          <h2 id="yearTitle" data-pt="O ano">The year</h2>
           <p id="yearSays"></p>
         </div>
         <div class="tools">
-          <label>Year <select id="which"></select></label>
-          <button id="csv" type="button" class="quiet">Download CSV</button>
-          <button id="print" type="button" class="quiet">Print</button>
+          <label><span data-pt="Ano">Year</span> <select id="which"></select></label>
+          <button id="csv" type="button" class="quiet" data-pt="Baixar CSV">Download CSV</button>
+          <button id="print" type="button" class="quiet" data-pt="Imprimir">Print</button>
         </div>
-        <div class="scroll" tabindex="0" role="region" aria-label="Month by month"><table id="months"></table></div>
-        <h3>Suppliers</h3>
-        <div class="scroll" tabindex="0" role="region" aria-label="Suppliers"><table id="suppliers"></table></div>
+        <div class="scroll" tabindex="0" role="region" aria-label="Month by month" data-pt-label="Mês a mês"><table id="months"></table></div>
+        <h3 data-pt="Fornecedores">Suppliers</h3>
+        <div class="scroll" tabindex="0" role="region" aria-label="Suppliers" data-pt-label="Fornecedores"><table id="suppliers"></table></div>
       </section>
 
       <section id="close" aria-labelledby="closeTitle">
         <div class="heading">
-          <h2 id="closeTitle">How close it is</h2>
-          <p>The federal government publishes its invoices and its payments. Each payment has a note that often says which invoice it settles. Centavo had to find the invoice without seeing the note.</p>
+          <h2 id="closeTitle" data-pt="O quanto acerta">How close it is</h2>
+          <p data-pt="O governo federal publica as notas que recebe e os pagamentos que faz. Cada pagamento tem uma observação que muitas vezes diz qual nota ele quita. O Centavo teve que achar a nota sem ver a observação.">The federal government publishes its invoices and its payments. Each payment has a note that often says which invoice it settles. Centavo had to find the invoice without seeing the note.</p>
         </div>
         <div id="real" aria-hidden="true"><i class="right"></i><i class="asked"></i><i class="nothing"></i><i class="wrong"></i></div>
         <ul id="shares">
-          <li class="right"><b>72.7%</b> linked to the right invoice</li>
-          <li class="asked"><b>22.1%</b> became a question, and the right invoice was usually among the options</li>
-          <li class="nothing"><b>3.4%</b> found nothing</li>
-          <li class="wrong"><b>1.8%</b> linked to the wrong invoice</li>
+          <li class="right" data-pt="<b>72,7%</b> ligados à nota certa"><b>72.7%</b> linked to the right invoice</li>
+          <li class="asked" data-pt="<b>22,1%</b> viraram pergunta, e a nota certa quase sempre estava entre as opções"><b>22.1%</b> became a question, and the right invoice was usually among the options</li>
+          <li class="nothing" data-pt="<b>3,4%</b> sem nenhuma nota encontrada"><b>3.4%</b> found nothing</li>
+          <li class="wrong" data-pt="<b>1,8%</b> ligados à nota errada"><b>1.8%</b> linked to the wrong invoice</li>
         </ul>
         <div class="columns">
-          <p>These are 21,939 payments for goods in October 2026, from agencies that weren't used to write the matching. The name of the supplier was on the statement, cut at 25 letters as banks do. With only the amount and the date it gets 38.4% right and 3.4% wrong, and asks about more than half.</p>
-          <p>The taxes follow the calculator that the Receita Federal published. Sixteen of its own test cases for goods pass here. Of 1,000 made-up items sent to its site, 945 came back the same. Of the other 55, 52 are what you get if the site uses rates for one day in December that aren't in the published tables. Three are still unexplained.</p>
+          <p data-pt="São 21.939 pagamentos de produtos em outubro de 2026, de órgãos que não foram usados para escrever o cruzamento. O nome do fornecedor aparecia no extrato, cortado em 25 letras como os bancos fazem. Só com o valor e a data, ele acerta 38,4%, erra 3,4% e pergunta em mais da metade.">These are 21,939 payments for goods in October 2026, from agencies that weren't used to write the matching. The name of the supplier was on the statement, cut at 25 letters as banks do. With only the amount and the date it gets 38.4% right and 3.4% wrong, and asks about more than half.</p>
+          <p data-pt="Os impostos seguem a calculadora que a Receita Federal publicou. Dezesseis dos casos de teste dela para produtos passam aqui. De 1.000 itens inventados enviados ao site dela, 945 voltaram iguais. Dos outros 55, 52 são o que dá se o site usar, para um dia de dezembro, alíquotas que não estão nas tabelas publicadas. Três continuam sem explicação.">The taxes follow the calculator that the Receita Federal published. Sixteen of its own test cases for goods pass here. Of 1,000 made-up items sent to its site, 945 came back the same. Of the other 55, 52 are what you get if the site uses rates for one day in December that aren't in the published tables. Three are still unexplained.</p>
         </div>
       </section>
 
       <section id="limits" aria-labelledby="limitsTitle">
-        <h2 id="limitsTitle">What it doesn't do</h2>
+        <h2 id="limitsTitle" data-pt="O que ele não faz">What it doesn't do</h2>
         <ul class="columns">
-          <li>It reads invoices of goods, NF-e and NFC-e. Invoices of services aren't read yet.</li>
-          <li>It leaves out Imposto Seletivo, fuel with a single tax and the special rates of sales to the government.</li>
-          <li>The official tables have rates only for 2026. From 2027 on it takes the rate on the invoice and checks the rest.</li>
-          <li>It doesn't ask the tax office whether an invoice exists, and it doesn't replace an accountant.</li>
+          <li data-pt="Lê notas de produto, NF-e e NFC-e. Notas de serviço ainda não são lidas.">It reads invoices of goods, NF-e and NFC-e. Invoices of services aren't read yet.</li>
+          <li data-pt="Deixa de fora o Imposto Seletivo, combustível com imposto único e as alíquotas especiais das vendas ao governo.">It leaves out Imposto Seletivo, fuel with a single tax and the special rates of sales to the government.</li>
+          <li data-pt="As tabelas oficiais só têm alíquotas para 2026. De 2027 em diante, ele aceita a alíquota da nota e confere o resto.">The official tables have rates only for 2026. From 2027 on it takes the rate on the invoice and checks the rest.</li>
+          <li data-pt="Não consulta a Receita para saber se a nota existe, e não substitui um contador.">It doesn't ask the tax office whether an invoice exists, and it doesn't replace an accountant.</li>
         </ul>
-        <p>The same check runs from the command line on a folder and ends with an error when something doesn't match, so a scheduled task can warn you. <a href="https://github.com/jvsousalima/centavo#run-it-every-night">See how</a>.</p>
+        <p data-pt='A mesma conferência roda pela linha de comando em uma pasta e termina com erro quando algo não bate, então uma tarefa agendada pode te avisar. <a href="https://github.com/jvsousalima/centavo#run-it-every-night">Veja como</a>.'>The same check runs from the command line on a folder and ends with an error when something doesn't match, so a scheduled task can warn you. <a href="https://github.com/jvsousalima/centavo#run-it-every-night">See how</a>.</p>
       </section>
     </main>
 
     <footer>
-      <p>Tax rules and tables: <a href="https://github.com/ReceitaFederal/calculadora-rtc-regime-regular">Receita Federal</a>, MIT. Payments and invoices for the test: Portal da Transparência, CGU. The company on this page is made up.</p>
+      <p data-pt='Regras e tabelas de impostos: <a href="https://github.com/ReceitaFederal/calculadora-rtc-regime-regular">Receita Federal</a>, MIT. Pagamentos e notas do teste: Portal da Transparência, CGU. A empresa desta página é inventada.'>Tax rules and tables: <a href="https://github.com/ReceitaFederal/calculadora-rtc-regime-regular">Receita Federal</a>, MIT. Payments and invoices for the test: Portal da Transparência, CGU. The company on this page is made up.</p>
     </footer>
-    <p id="over" aria-hidden="true">Drop the files here</p>
+    <p id="over" aria-hidden="true" data-pt="Solte os arquivos aqui">Drop the files here</p>
   </body>
 </html>

@@ -1,3 +1,4 @@
+import { t } from '../language';
 import type { Movement } from '../read/bank';
 import type { Invoice } from '../read/invoice';
 import type { OrderLine } from '../read/order';
@@ -53,12 +54,12 @@ export function check(papers: Papers, companyId?: string): Result {
     findings.push({
       level: 'wrong',
       about: 'invoice',
-      title: `Invoice ${invoice.number} is for another company`,
+      title: t(`Invoice ${invoice.number} is for another company`, `A nota ${invoice.number} é de outra empresa`),
       money: invoice.total,
       invoices: [invoice.key],
       who: invoice.seller.name,
-      values: [{ from: 'invoice', label: 'Issued to', value: `${invoice.buyer.name || 'nobody'} ${invoice.buyer.id}`.trim() }],
-      todo: "Don't pay it. If the purchase was yours, ask for an invoice in the right name.",
+      values: [{ from: 'invoice', label: t('Issued to', 'Emitida para'), value: `${invoice.buyer.name || t('nobody', 'ninguém')} ${invoice.buyer.id}`.trim() }],
+      todo: t("Don't pay it. If the purchase was yours, ask for an invoice in the right name.", 'Não pague. Se a compra foi sua, peça uma nota no nome certo.'),
     });
   }
   findings.push(...sameTwice(valid(purchases)), ...checkOrders(valid(purchases), papers.orders));
@@ -97,12 +98,12 @@ function sameTwice(purchases: Invoice[]): Finding[] {
     found.push({
       level: 'ask',
       about: 'invoice',
-      title: `Invoices ${before.number} and ${invoice.number} are for the same things`,
+      title: t(`Invoices ${before.number} and ${invoice.number} are for the same things`, `As notas ${before.number} e ${invoice.number} são das mesmas coisas`),
       money: invoice.total,
       invoices: [before.key, invoice.key],
       who: invoice.seller.name,
-      values: [before, invoice].map((one) => ({ from: 'invoice' as const, label: `Invoice ${one.number}, ${one.date}`, value: reais(one.total) })),
-      todo: 'Check that there were two deliveries.',
+      values: [before, invoice].map((one) => ({ from: 'invoice' as const, label: t(`Invoice ${one.number}, ${one.date}`, `Nota ${one.number}, ${one.date.split('-').reverse().join('/')}`), value: reais(one.total) })),
+      todo: t('Check that there were two deliveries.', 'Confira se foram duas entregas.'),
     });
   }
   return found;

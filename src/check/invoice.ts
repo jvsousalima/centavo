@@ -1,3 +1,4 @@
+import { t } from '../language';
 import type { Invoice, InvoiceItem } from '../read/invoice';
 import { cents, compare, multiply, round, subtract, text, toCents, type Decimal } from '../tax/decimal';
 import { nameOf, ratesOn, TAXES, workOut, type Refusal, type Tax } from '../tax/tax';
@@ -9,7 +10,7 @@ export function checkInvoice(invoice: Invoice): Finding[] {
 }
 
 const base = (invoice: Invoice) => ({ invoices: [invoice.key], who: invoice.seller.name });
-const title = (invoice: Invoice): string => `Invoice ${invoice.number}`;
+const title = (invoice: Invoice): string => `${t('Invoice', 'Nota')} ${invoice.number}`;
 
 /** The last of the 44 digits comes from the other 43. */
 export function keyDigit(digits: string): number {
@@ -34,10 +35,10 @@ function checkKey(invoice: Invoice): Finding[] {
       ...base(invoice),
       level: 'wrong',
       about: 'invoice',
-      title: `${title(invoice)} has an access key that doesn't belong to it`,
+      title: t(`${title(invoice)} has an access key that doesn't belong to it`, `${title(invoice)}: a chave de acesso não é dela`),
       money: invoice.total,
-      values: [{ from: 'invoice', label: 'Access key', value: key || 'none' }],
-      todo: 'Look the key up on the portal of the NF-e before paying: the file may be false or changed.',
+      values: [{ from: 'invoice', label: t('Access key', 'Chave de acesso'), value: key || t('none', 'nenhuma') }],
+      todo: t('Look the key up on the portal of the NF-e before paying: the file may be false or changed.', 'Consulte a chave no portal da NF-e antes de pagar: o arquivo pode ser falso ou ter sido alterado.'),
     },
   ];
 }
@@ -51,13 +52,13 @@ function checkSums(invoice: Invoice): Finding[] {
       ...base(invoice),
       level: 'wrong',
       about: 'invoice',
-      title: `${title(invoice)}: quantity times price isn't the value of ${item.name}`,
+      title: `${title(invoice)}: ${t(`quantity times price isn't the value of ${item.name}`, `quantidade vezes preço não dá o valor de ${item.name}`)}`,
       money: Math.abs(worked - item.value),
       values: [
-        { from: 'invoice', label: 'Value on the item', value: reais(item.value) },
-        { from: 'rules', label: `${short(item.quantity)} at R$ ${short(item.price)}`, value: reais(worked) },
+        { from: 'invoice', label: t('Value on the item', 'Valor no item'), value: reais(item.value) },
+        { from: 'rules', label: `${short(item.quantity)} ${t('at', 'a')} R$ ${short(item.price)}`, value: reais(worked) },
       ],
-      todo: 'Ask the supplier for a corrected invoice.',
+      todo: t('Ask the supplier for a corrected invoice.', 'Peça ao fornecedor uma nota corrigida.'),
     });
   }
   const sum = invoice.items.reduce((total, item) => total + item.cost, 0);
@@ -67,29 +68,29 @@ function checkSums(invoice: Invoice): Finding[] {
       ...base(invoice),
       level: 'wrong',
       about: 'invoice',
-      title: `${title(invoice)}: the items don't add up to the total`,
+      title: `${title(invoice)}: ${t("the items don't add up to the total", 'os itens não somam o total')}`,
       money: Math.abs(sum - invoice.total),
       values: [
         { from: 'invoice', label: 'Total', value: reais(invoice.total) },
-        { from: 'rules', label: 'Sum of the items', value: reais(sum) },
+        { from: 'rules', label: t('Sum of the items', 'Soma dos itens'), value: reais(sum) },
       ],
-      todo: 'Ask the supplier which one is right before paying.',
+      todo: t('Ask the supplier which one is right before paying.', 'Pergunte ao fornecedor qual está certo antes de pagar.'),
     });
   }
   return found;
 }
 
-const NAMES: Record<Tax, string> = { cbs: 'CBS', uf: 'state IBS', city: 'city IBS' };
+const called = (tax: Tax): string => ({ cbs: 'CBS', uf: t('state IBS', 'IBS do estado'), city: t('city IBS', 'IBS do município') })[tax];
 const REASONS: Partial<Record<Refusal, (item: InvoiceItem) => string>> = {
-  'REG-002': (item) => `product code ${item.product} doesn't exist`,
-  'REG-004': (item) => `tax situation ${item.tax!.situation} doesn't exist`,
-  'REG-005': (item) => `tax classification ${item.tax!.class} doesn't exist`,
-  'REG-006': (item) => `classification ${item.tax!.class} doesn't belong to situation ${item.tax!.situation}`,
-  'REG-009': (item) => `classification ${item.tax!.class} needs the regular tax, and it isn't there`,
-  'REG-010': () => "the regular tax can't be another suspension",
-  'REG-011': (item) => `classification ${item.tax!.class} isn't for product code ${item.product}`,
-  'REG-015': (item) => `product code ${item.product || '(empty)'} is incomplete`,
-  'REG-029': (item) => `classification ${item.tax!.class} isn't for this kind of invoice`,
+  'REG-002': (item) => t(`product code ${item.product} doesn't exist`, `o NCM ${item.product} não existe`),
+  'REG-004': (item) => t(`tax situation ${item.tax!.situation} doesn't exist`, `a situação tributária ${item.tax!.situation} não existe`),
+  'REG-005': (item) => t(`tax classification ${item.tax!.class} doesn't exist`, `a classificação tributária ${item.tax!.class} não existe`),
+  'REG-006': (item) => t(`classification ${item.tax!.class} doesn't belong to situation ${item.tax!.situation}`, `a classificação ${item.tax!.class} não é da situação ${item.tax!.situation}`),
+  'REG-009': (item) => t(`classification ${item.tax!.class} needs the regular tax, and it isn't there`, `a classificação ${item.tax!.class} precisa da tributação regular, e ela não está lá`),
+  'REG-010': () => t("the regular tax can't be another suspension", 'a tributação regular não pode ser outra suspensão'),
+  'REG-011': (item) => t(`classification ${item.tax!.class} isn't for product code ${item.product}`, `a classificação ${item.tax!.class} não serve para o NCM ${item.product}`),
+  'REG-015': (item) => t(`product code ${item.product || '(empty)'} is incomplete`, `o NCM ${item.product || '(vazio)'} está incompleto`),
+  'REG-029': (item) => t(`classification ${item.tax!.class} isn't for this kind of invoice`, `a classificação ${item.tax!.class} não serve para este tipo de nota`),
 };
 
 function checkTaxes(invoice: Invoice): Finding[] {
@@ -103,10 +104,13 @@ function checkTaxes(invoice: Invoice): Finding[] {
       ...base(invoice),
       level: 'note',
       about: 'tax',
-      title: `${title(invoice)} doesn't show CBS and IBS${without.length < invoice.items.length ? ` on ${without.length} of ${invoice.items.length} items` : ''}`,
+      title: t(
+        `${title(invoice)} doesn't show CBS and IBS${without.length < invoice.items.length ? ` on ${without.length} of ${invoice.items.length} items` : ''}`,
+        `${title(invoice)}: não mostra CBS e IBS${without.length < invoice.items.length ? ` em ${without.length} de ${invoice.items.length} itens` : ''}`,
+      ),
       money: 0,
-      values: [{ from: 'invoice', label: 'Items without the taxes', value: String(without.length) }],
-      todo: 'Ask the supplier whether it should. Without them on the invoice there is no credit to follow.',
+      values: [{ from: 'invoice', label: t('Items without the taxes', 'Itens sem os impostos'), value: String(without.length) }],
+      todo: t('Ask the supplier whether it should. Without them on the invoice there is no credit to follow.', 'Pergunte ao fornecedor se deveria. Sem eles na nota não há crédito para acompanhar.'),
     });
   }
   for (const item of invoice.items) found.push(...checkItem(invoice, item));
@@ -123,13 +127,13 @@ function checkTaxes(invoice: Invoice): Finding[] {
       ...base(invoice),
       level: 'wrong',
       about: 'tax',
-      title: `${title(invoice)}: the ${name} of the items doesn't add up to its total`,
+      title: `${title(invoice)}: ${t(`the ${name} of the items doesn't add up to its total`, `o ${name} dos itens não soma o total`)}`.replace('o CBS', 'a CBS'),
       money: Math.abs(stated - sum),
       values: [
         { from: 'invoice', label: `Total ${name}`, value: reais(stated) },
-        { from: 'rules', label: 'Sum of the items', value: reais(sum) },
+        { from: 'rules', label: t('Sum of the items', 'Soma dos itens'), value: reais(sum) },
       ],
-      todo: 'Ask the supplier for a corrected invoice.',
+      todo: t('Ask the supplier for a corrected invoice.', 'Peça ao fornecedor uma nota corrigida.'),
     });
   }
   return found;
@@ -166,9 +170,9 @@ function checkItem(invoice: Invoice, item: InvoiceItem): Finding[] {
         money: theirs ? toCents(theirs.parts.cbs.value) + toCents(theirs.ibs) : 0,
         values: [
           { from: 'invoice', label: item.name, value: `${item.product}, ${tax.situation}, ${tax.class}` },
-          { from: 'rules', label: nameOf(tax.class) ?? 'Official tables', value: 'refused' },
+          { from: 'rules', label: nameOf(tax.class) ?? t('Official tables', 'Tabelas oficiais'), value: t('refused', 'recusado') },
         ],
-        todo: 'Ask the supplier to correct the classification: the tax depends on it.',
+        todo: t('Ask the supplier to correct the classification: the tax depends on it.', 'Peça ao fornecedor para corrigir a classificação: o imposto depende dela.'),
       },
     ];
   }
@@ -181,13 +185,13 @@ function checkItem(invoice: Invoice, item: InvoiceItem): Finding[] {
     found.push({
       ...about,
       level: 'ask',
-      title: `${title(invoice)}: the base of CBS and IBS on ${item.name} isn't what its values add up to`,
+      title: `${title(invoice)}: ${t(`the base of CBS and IBS on ${item.name} isn't what its values add up to`, `a base de CBS e IBS de ${item.name} não é a soma dos valores dela`)}`,
       money: Math.round((Math.abs(toCents(theirs.base) - item.expectedBase) * rate) / 100),
       values: [
-        { from: 'invoice', label: 'Base used', value: reais(toCents(theirs.base)) },
-        { from: 'rules', label: 'Value, freight and other costs, less discount and the old taxes', value: reais(item.expectedBase) },
+        { from: 'invoice', label: t('Base used', 'Base usada'), value: reais(toCents(theirs.base)) },
+        { from: 'rules', label: t('Value, freight and other costs, less discount and the old taxes', 'Valor, frete e outras despesas, menos o desconto e os impostos antigos'), value: reais(item.expectedBase) },
       ],
-      todo: 'Ask the supplier how the base was worked out.',
+      todo: t('Ask the supplier how the base was worked out.', 'Pergunte ao fornecedor como a base foi calculada.'),
     });
   }
   const wrong = TAXES.filter((name) => toCents(theirs.parts[name].value) !== toCents(right.parts[name].value) || (official && compare(theirs.parts[name].rate, right.parts[name].rate) !== 0));
@@ -196,18 +200,21 @@ function checkItem(invoice: Invoice, item: InvoiceItem): Finding[] {
     const describe = (parts: typeof right.parts | typeof theirs.parts, name: Tax): string => {
       const part = parts[name];
       const cut = part.cut && ('cut' in part.cut ? part.cut.cut : part.cut);
-      return `${reais(toCents(round(part.value, 2)))} (${percent(part.rate)}${cut && cut.n ? ` cut by ${percent(cut)}` : ''})`;
+      return `${reais(toCents(round(part.value, 2)))} (${percent(part.rate)}${cut && cut.n ? ` ${t('cut by', 'com redução de')} ${percent(cut)}` : ''})`;
     };
     found.push({
       ...about,
       level: 'wrong',
-      title: `${title(invoice)}: ${wrong.map((name) => NAMES[name]).join(' and ')} on ${item.name} ${wrong.length > 1 ? 'are' : 'is'} wrong`,
+      title: `${title(invoice)}: ${t(
+        `${wrong.map(called).join(' and ')} on ${item.name} ${wrong.length > 1 ? 'are' : 'is'} wrong`,
+        `${wrong.map(called).join(' e ')} de ${item.name} ${wrong.length > 1 ? 'não batem' : 'não bate'}`,
+      )}`,
       money: Math.abs(difference),
       values: wrong.flatMap((name) => [
-        { from: 'invoice' as const, label: `${NAMES[name]} charged`, value: describe(theirs.parts, name) },
-        { from: 'rules' as const, label: `${NAMES[name]} by the official rules`, value: describe(right.parts, name) },
+        { from: 'invoice' as const, label: `${called(name)} ${t('charged', 'na nota')}`, value: describe(theirs.parts, name) },
+        { from: 'rules' as const, label: `${called(name)} ${t('by the official rules', 'pelas regras oficiais')}`, value: describe(right.parts, name) },
       ]),
-      todo: difference > 0 ? 'Ask for a corrected invoice: the tax is too high.' : 'Ask for a corrected invoice: the tax is too low.',
+      todo: difference > 0 ? t('Ask for a corrected invoice: the tax is too high.', 'Peça uma nota corrigida: o imposto está alto demais.') : t('Ask for a corrected invoice: the tax is too low.', 'Peça uma nota corrigida: o imposto está baixo demais.'),
     });
   }
   return found;

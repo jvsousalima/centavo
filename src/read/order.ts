@@ -1,3 +1,4 @@
+import { t } from '../language';
 import type { Decimal } from '../tax/decimal';
 import { amount, day, headings, parseTable } from './table';
 
@@ -33,7 +34,7 @@ export function readOrders(source: string, file: string): OrderLine[] {
   const rows = parseTable(source);
   const found = headings(rows, NAMES, ['order', 'quantity', 'price']);
   if (!found || (found.column.code === undefined && found.column.name === undefined)) {
-    throw new Error('The orders need columns for the order number, the product, the quantity and the unit price');
+    throw new Error(t('The orders need columns for the order number, the product, the quantity and the unit price', 'Os pedidos precisam de colunas para o número do pedido, o produto, a quantidade e o preço unitário'));
   }
   const { start, column } = found;
   return rows.slice(start).flatMap((cells, i): OrderLine[] => {
@@ -41,7 +42,7 @@ export function readOrders(source: string, file: string): OrderLine[] {
     const quantity = amount(cell('quantity'));
     const price = amount(cell('price'));
     if (!cell('order')) return [];
-    if (!quantity || !price) throw new Error(`Row ${start + i + 1}: the quantity or the price isn't a number`);
+    if (!quantity || !price) throw new Error(t(`Row ${start + i + 1}: the quantity or the price isn't a number`, `Linha ${start + i + 1}: a quantidade ou o preço não é um número`));
     return [
       {
         order: cell('order'),

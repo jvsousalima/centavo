@@ -1,3 +1,4 @@
+import { t } from '../language';
 import { toCents } from '../tax/decimal';
 import { amount, day, headings, parseTable } from './table';
 
@@ -31,7 +32,7 @@ function readOfx(source: string, file: string): Movement[] {
     const field = (name: string): string => new RegExp(`<${name}>([^<\\r\\n]*)`, 'i').exec(one!)?.[1]?.trim() ?? '';
     const date = day(field('DTPOSTED'));
     const value = amount(field('TRNAMT'));
-    if (!date || !value) throw new Error(`Movement ${i + 1} has no date or no amount`);
+    if (!date || !value) throw new Error(t(`Movement ${i + 1} has no date or no amount`, `O movimento ${i + 1} está sem data ou sem valor`));
     const words = [field('NAME'), field('MEMO')].filter((text, k, both) => text && both.indexOf(text) === k).join(' ');
     return { id: `${account}/${field('FITID') || `${file}#${i + 1}`}/${date}/${toCents(value)}`, date, value: toCents(value), text: words.replace(/&amp;/g, '&'), file };
   });
@@ -40,7 +41,7 @@ function readOfx(source: string, file: string): Movement[] {
 function readCsv(source: string, file: string): Movement[] {
   const rows = parseTable(source);
   const found = headings(rows, NAMES, ['date', 'value']) ?? headings(rows, NAMES, ['date', 'out', 'in']);
-  if (!found) throw new Error('The bank statement needs columns for the date and the amount');
+  if (!found) throw new Error(t('The bank statement needs columns for the date and the amount', 'O extrato precisa de colunas para a data e o valor'));
   const { start, column } = found;
   return rows.slice(start).flatMap((cells, i): Movement[] => {
     const cell = (key: keyof typeof NAMES): string => (column[key] === undefined ? '' : (cells[column[key]] ?? ''));

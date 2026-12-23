@@ -1,4 +1,5 @@
 import { unzipSync } from 'fflate';
+import { t } from '../language';
 import type { Papers } from '../check/check';
 import { readBank } from './bank';
 import { readInvoices } from './invoice';
@@ -37,7 +38,7 @@ export function readFiles(files: { name: string; bytes: Uint8Array }[]): Read {
         const inside = unzipSync(bytes, {
           filter: (entry) => {
             unpacked += entry.originalSize;
-            if (unpacked > MOST) throw new Error('The zip is too big');
+            if (unpacked > MOST) throw new Error(t('The zip is too big', 'O zip é grande demais'));
             return /\.(xml|csv|txt|ofx)$/i.test(entry.name);
           },
         });

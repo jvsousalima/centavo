@@ -2,7 +2,7 @@
 
 Centavo crosses the invoices, the orders and the bank statement of a Brazilian company, works out the new taxes (CBS and IBS) again with the official tables, and shows **only what doesn't match**.
 
-**Try it:** https://centavo-check.vercel.app (it opens with a made-up company, and your files never leave your browser)
+**Try it:** https://centavo-check.vercel.app, in English and in [Brazilian Portuguese](https://centavo-check.vercel.app/?lang=pt) (it opens with a made-up company, and your files never leave your browser)
 
 ![Three overlapping papers, one from the invoice and two from the bank, show that an invoice of R$ 7,814.00 was paid twice. Below them starts the list of the 14 things that don't match](docs/preview.jpg)
 

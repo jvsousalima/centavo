@@ -1,4 +1,5 @@
 import { keyDigit } from '../check/invoice';
+import { t } from '../language';
 import { add, cents, decimal, multiply, round, text, toCents, type Decimal } from '../tax/decimal';
 import { TAXES, workOut, type Tax, type Worked } from '../tax/tax';
 
@@ -17,6 +18,7 @@ interface Party {
 }
 interface Thing {
   code: string;
+  /** In the language in use. */
   name: string;
   product: string;
   situation: string;
@@ -69,19 +71,32 @@ const OFFICE = party('90000008', 'Escritorio Sete Coqueiros Ltda');
 const SCHOOL = party('90000009', 'Instituto Federal do Litoral Inventado');
 const OTHER = party('90000010', 'Padaria Rua de Cima Ltda');
 
-const thing = (code: string, name: string, product: string, unit: string, situation = '000', cls = '000001'): Thing => ({ code, name, product, unit, situation, class: cls });
-const COFFEE = thing('CF-60', 'Green coffee, 60 kg bag', '09011110', 'BAG', '200', '200003');
-const HONEY = thing('HN-05', 'Honey, 5 kg', '04090000', 'BUCKET', '200', '200034');
-const MILK = thing('MK-12', 'Milk, box of 12', '04012010', 'BOX', '200', '200003');
-const CUPS = thing('CP-100', 'Cups, pack of 100', '39241000', 'PACK');
-const BAGS = thing('BG-250', 'Paper bags, pack of 250', '48194000', 'PACK');
-const NAPKINS = thing('NP-50', 'Printed boxes, pack of 50', '48195000', 'PACK');
-const PAPER_ROLL = thing('TP-64', 'Toilet paper, bale of 64', '48181000', 'BALE', '200', '200035');
-const SOAP = thing('SP-12', 'Bar soap, box of 12', '34011900', 'BOX', '200', '200035');
-const ESPRESSO = thing('EM-2', 'Espresso machine, 2 groups', '85167100', 'UNIT');
-const ROASTED = thing('RC-1', 'Roasted coffee, 1 kg', '09012100', 'KG', '200', '200003');
-const GIFT = thing('GB-1', 'Chocolate gift box', '18069000', 'BOX');
-const MUG = thing('MG-1', 'Mug with the logo', '69120000', 'UNIT');
+const thing = (code: string, [en, pt]: [string, string], product: string, unit: string, situation = '000', cls = '000001'): Thing => ({
+  code,
+  get name() {
+    return t(en, pt);
+  },
+  product,
+  get unit() {
+    return t(unit, UNITS[unit] ?? unit);
+  },
+  situation,
+  class: cls,
+});
+/** The units as the invoices of each language would write them. */
+const UNITS: Record<string, string> = { BAG: 'SACA', BUCKET: 'BALDE', BOX: 'CX', PACK: 'PCT', BALE: 'FARDO', UNIT: 'UN' };
+const COFFEE = thing('CF-60', ['Green coffee, 60 kg bag', 'Café verde, saca de 60 kg'], '09011110', 'BAG', '200', '200003');
+const HONEY = thing('HN-05', ['Honey, 5 kg', 'Mel, 5 kg'], '04090000', 'BUCKET', '200', '200034');
+const MILK = thing('MK-12', ['Milk, box of 12', 'Leite, caixa com 12'], '04012010', 'BOX', '200', '200003');
+const CUPS = thing('CP-100', ['Cups, pack of 100', 'Copos, pacote com 100'], '39241000', 'PACK');
+const BAGS = thing('BG-250', ['Paper bags, pack of 250', 'Sacos de papel, pacote com 250'], '48194000', 'PACK');
+const NAPKINS = thing('NP-50', ['Printed boxes, pack of 50', 'Caixas impressas, pacote com 50'], '48195000', 'PACK');
+const PAPER_ROLL = thing('TP-64', ['Toilet paper, bale of 64', 'Papel higiênico, fardo com 64'], '48181000', 'BALE', '200', '200035');
+const SOAP = thing('SP-12', ['Bar soap, box of 12', 'Sabonete em barra, caixa com 12'], '34011900', 'BOX', '200', '200035');
+const ESPRESSO = thing('EM-2', ['Espresso machine, 2 groups', 'Máquina de espresso, 2 grupos'], '85167100', 'UNIT');
+const ROASTED = thing('RC-1', ['Roasted coffee, 1 kg', 'Café torrado, 1 kg'], '09012100', 'KG', '200', '200003');
+const GIFT = thing('GB-1', ['Chocolate gift box', 'Caixa de bombons'], '18069000', 'BOX');
+const MUG = thing('MG-1', ['Mug with the logo', 'Caneca com a marca'], '69120000', 'UNIT');
 
 const escape = (value: string): string => value.replace(/&/g, '&amp;').replace(/</g, '&lt;');
 const after = (date: string, days: number): string => new Date(Date.parse(date) + days * 86_400_000).toISOString().slice(0, 10);
@@ -127,7 +142,7 @@ const ZERO_CENTS: Decimal = { n: 0n, s: 2 };
 export function example(): Example {
   const files: Example['files'] = [];
   const planted: Example['planted'] = [];
-  const orders = ['Order;Line;Supplier ID;Supplier;Code;Product;Unit;Quantity;Unit price;Date'];
+  const orders = [t('Order;Line;Supplier ID;Supplier;Code;Product;Unit;Quantity;Unit price;Date', 'Pedido;Item;CNPJ;Fornecedor;Código;Produto;Unidade;Quantidade;Preço unitário;Data')];
   const bank: { date: string; value: number; text: string }[] = [];
   let order = 400;
 
@@ -142,13 +157,13 @@ export function example(): Example {
     return number;
   };
   /** Banks cut names short, and these too. */
-  const pix = (one: Party): string => `PIX SENT ${one.name.toUpperCase().slice(0, 22)}`.trim();
+  const pix = (one: Party): string => `${t('PIX SENT', 'PIX ENVIADO')} ${one.name.toUpperCase().slice(0, 22)}`.trim();
   const pay = (made: Made, more: { skip?: number[]; text?: string; value?: (value: number) => number; late?: number } = {}): void =>
     made.installments.forEach((one, i) => {
       if (more.skip?.includes(i)) return;
       bank.push({ date: after(one.due, more.late ?? 0), value: -(more.value?.(one.value) ?? one.value), text: more.text ?? pix(made.seller) });
     });
-  const receive = (made: Made, rate = 0, text = `PIX RECEIVED ${made.buyer.name.toUpperCase().slice(0, 22)}`): void =>
+  const receive = (made: Made, rate = 0, text = `${t('PIX RECEIVED', 'PIX RECEBIDO')} ${made.buyer.name.toUpperCase().slice(0, 22)}`): void =>
     made.installments.forEach((one) => bank.push({ date: one.due, value: one.value - Math.round(one.value * rate), text }));
 
   for (let month = 1; month <= 11; month++) {
@@ -236,8 +251,8 @@ export function example(): Example {
     // Federal agencies keep 5.85% and pay it to the government.
     if (month % 3 === 0) receive(sell(1002 + month * 3, 20, SCHOOL, [{ thing: ROASTED, quantity: `${60 + month}`, price: '69.80' }]), 0.0585, 'TED INSTITUTO FEDERAL DO LITORAL');
 
-    bank.push({ date: on(5), value: -1_486_000, text: 'PAYROLL' }, { date: on(10), value: -540_000, text: 'RENT' }, { date: on(28), value: -8_990, text: 'BANK FEE' });
-    for (const day of [7, 14, 21, 28]) bank.push({ date: on(day), value: 1_180_000 + ((month * 7919 + day * 104_729) % 390_000), text: 'CARD SALES' });
+    bank.push({ date: on(5), value: -1_486_000, text: t('PAYROLL', 'FOLHA DE PAGAMENTO') }, { date: on(10), value: -540_000, text: t('RENT', 'ALUGUEL') }, { date: on(28), value: -8_990, text: t('BANK FEE', 'TARIFA BANCARIA') });
+    for (const day of [7, 14, 21, 28]) bank.push({ date: on(day), value: 1_180_000 + ((month * 7919 + day * 104_729) % 390_000), text: t('CARD SALES', 'VENDAS CARTAO') });
   }
 
   // The machine, in three installments.
@@ -245,7 +260,7 @@ export function example(): Example {
   pay(file(invoice(88, '2026-03-16', MACHINE, US, machine, { order: place(MACHINE, '2026-03-12', machine), days: [30, 60, 90] }), 'purchases'));
 
   plant('wrong', /^Invoice 91 was cancelled and still paid$/);
-  const filter: Line[] = [{ thing: thing('FL-1', 'Water filter for the machine', '85167100', 'UNIT'), quantity: '2', price: '318.45' }];
+  const filter: Line[] = [{ thing: thing('FL-1', ['Water filter for the machine', 'Filtro de água da máquina'], '85167100', 'UNIT'), quantity: '2', price: '318.45' }];
   const cancelled = file(invoice(91, '2026-08-04', MACHINE, US, filter, { order: place(MACHINE, '2026-08-03', filter) }), 'purchases');
   pay(cancelled);
   const again = invoice(92, '2026-08-05', MACHINE, US, [{ ...filter[0]!, price: '309.00' }], { order: place(MACHINE, '2026-08-05', [{ ...filter[0]!, price: '309.00' }]) });
@@ -260,13 +275,13 @@ export function example(): Example {
 
   // Two suppliers, the same amount, and a payment that doesn't say whose it is.
   plant('ask', /^R\$ 742\.00 fits 2 invoices\. Which one is it\?$/);
-  const repair: Line[] = [{ thing: thing('RP-1', 'Steam valve', '85167100', 'UNIT'), quantity: '1', price: '742.00' }];
-  const crate: Line[] = [{ thing: thing('CR-1', 'Shipping crates', '48194000', 'PACK'), quantity: '7', price: '106.00' }];
+  const repair: Line[] = [{ thing: thing('RP-1', ['Steam valve', 'Válvula de vapor'], '85167100', 'UNIT'), quantity: '1', price: '742.00' }];
+  const crate: Line[] = [{ thing: thing('CR-1', ['Shipping crates', 'Caixas de transporte'], '48194000', 'PACK'), quantity: '7', price: '106.00' }];
   file(invoice(97, '2026-11-03', MACHINE, US, repair, { order: place(MACHINE, '2026-11-02', repair), days: [45] }), 'purchases');
   file(invoice(561, '2026-11-04', PAPER, US, crate, { order: place(PAPER, '2026-11-02', crate), days: [44] }), 'purchases');
-  bank.push({ date: '2026-12-18', value: -74_200, text: 'BOLETO PAID' });
+  bank.push({ date: '2026-12-18', value: -74_200, text: t('BOLETO PAID', 'BOLETO PAGO') });
 
-  bank.push({ date: '2026-12-20', value: 1_204_350, text: 'CARD SALES' });
+  bank.push({ date: '2026-12-20', value: 1_204_350, text: t('CARD SALES', 'VENDAS CARTAO') });
   bank.sort((a, b) => a.date.localeCompare(b.date) || a.value - b.value || a.text.localeCompare(b.text));
   const inside = bank.filter((one) => one.date <= '2026-12-20');
   files.push({ name: 'orders.csv', text: orders.join('\r\n') });

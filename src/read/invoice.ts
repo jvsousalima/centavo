@@ -1,3 +1,4 @@
+import { t } from '../language';
 import { read, toCents, ZERO, type Decimal } from '../tax/decimal';
 import type { Tax } from '../tax/tax';
 import { all, at, find, parseXml, textAt, type Node } from './xml';
@@ -86,7 +87,9 @@ export function readInvoices(source: string, file: string): Reading {
   const invoices = find(root, 'infNFe').map((node) => readOne(node, file, answers));
   if (!invoices.length && !find(root, 'infEvento').length) {
     const service = find(root, 'infNFSe').length || find(root, 'InfNfse').length;
-    throw new Error(service ? 'This is an invoice of services (NFS-e). Only invoices of goods (NF-e and NFC-e) are read' : 'There is no NF-e or NFC-e in this file');
+    throw new Error(service
+        ? t('This is an invoice of services (NFS-e). Only invoices of goods (NF-e and NFC-e) are read', 'Esta é uma nota de serviço (NFS-e). Só notas de produto (NF-e e NFC-e) são lidas')
+        : t('There is no NF-e or NFC-e in this file', 'Não há NF-e nem NFC-e neste arquivo'));
   }
   return { invoices, cancelled };
 }
@@ -97,7 +100,7 @@ function readOne(node: Node, file: string, answers: Map<string | undefined, stri
   const taxes = at(node, 'total', 'IBSCBSTot');
   const key = (node.attributes.Id ?? '').replace(/\D/g, '');
   const date = (textAt(head, 'dhEmi') ?? textAt(head, 'dEmi') ?? '').slice(0, 10);
-  if (!/^\d{4}-\d\d-\d\d$/.test(date)) throw new Error('The invoice has no date');
+  if (!/^\d{4}-\d\d-\d\d$/.test(date)) throw new Error(t('The invoice has no date', 'A nota está sem data'));
   const answer = answers.get(key);
   const company = (from: Node | undefined): Company => ({
     id: textAt(from, 'CNPJ') ?? textAt(from, 'CPF') ?? textAt(from, 'idEstrangeiro') ?? '',

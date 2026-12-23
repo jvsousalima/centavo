@@ -1,3 +1,4 @@
+import { t } from '../language';
 import type { Invoice, InvoiceItem } from '../read/invoice';
 import type { OrderLine } from '../read/order';
 import { simple } from '../read/table';
@@ -44,13 +45,15 @@ export function checkOrders(purchases: Invoice[], orders: OrderLine[]): Finding[
         found.push({
           ...about,
           level: costlier > 0 ? 'wrong' : 'note',
-          title: `${item.name} cost ${costlier > 0 ? 'more' : 'less'} than ordered`,
+          title: t(`${item.name} cost ${costlier > 0 ? 'more' : 'less'} than ordered`, `${item.name}: custou ${costlier > 0 ? 'mais' : 'menos'} que no pedido`),
           money: Math.abs(costlier),
           values: [
-            { from: 'order', label: `Order ${line.order}, each`, value: unitPrice(line.price) },
-            { from: 'invoice', label: `Invoice ${invoice.number}, each`, value: unitPrice(item.price) },
+            { from: 'order', label: t(`Order ${line.order}, each`, `Pedido ${line.order}, cada`), value: unitPrice(line.price) },
+            { from: 'invoice', label: t(`Invoice ${invoice.number}, each`, `Nota ${invoice.number}, cada`), value: unitPrice(item.price) },
           ],
-          todo: costlier > 0 ? `Ask the supplier for ${reais(costlier)} back or for the order that agreed to this price.` : 'Nothing to do, unless the price was a mistake.',
+          todo: costlier > 0
+            ? t(`Ask the supplier for ${reais(costlier)} back or for the order that agreed to this price.`, `Peça ao fornecedor ${reais(costlier)} de volta ou o pedido em que esse preço foi combinado.`)
+            : t('Nothing to do, unless the price was a mistake.', 'Nada a fazer, a não ser que o preço seja um engano.'),
         });
       }
       const over = subtract(taken.received, line.quantity);
@@ -59,14 +62,17 @@ export function checkOrders(purchases: Invoice[], orders: OrderLine[]): Finding[
         found.push({
           ...about,
           level: 'wrong',
-          title: compare(before, line.quantity) >= 0 ? `${item.name} was billed again after the order was complete` : `More ${item.name} was billed than ordered`,
+          title:
+            compare(before, line.quantity) >= 0
+              ? t(`${item.name} was billed again after the order was complete`, `${item.name}: cobrado de novo depois do pedido completo`)
+              : t(`More ${item.name} was billed than ordered`, `${item.name}: cobraram mais do que foi pedido`),
           money: toCents(multiply(now, item.price)),
           invoices: taken.by.map((one) => one.invoice.key),
           values: [
-            { from: 'order', label: `Order ${line.order}`, value: `${short(line.quantity)} ${line.unit ?? item.unit}`.trim() },
-            ...taken.by.map((one) => ({ from: 'invoice' as const, label: `Invoice ${one.invoice.number}`, value: `${short(one.item.quantity)} ${one.item.unit}` })),
+            { from: 'order', label: `${t('Order', 'Pedido')} ${line.order}`, value: `${short(line.quantity)} ${line.unit ?? item.unit}`.trim() },
+            ...taken.by.map((one) => ({ from: 'invoice' as const, label: `${t('Invoice', 'Nota')} ${one.invoice.number}`, value: `${short(one.item.quantity)} ${one.item.unit}` })),
           ],
-          todo: 'Check what arrived. If it is only on paper, ask for a credit.',
+          todo: t('Check what arrived. If it is only on paper, ask for a credit.', 'Confira o que chegou. Se só existe no papel, peça um crédito.'),
         });
       }
     }
@@ -76,12 +82,15 @@ export function checkOrders(purchases: Invoice[], orders: OrderLine[]): Finding[
       found.push({
         about: 'order',
         level: 'wrong',
-        title: extra.length === 1 ? `Nobody ordered ${extra[0]!.name}` : `Nobody ordered ${extra.length} items of invoice ${invoice.number}`,
+        title:
+          extra.length === 1
+            ? t(`Nobody ordered ${extra[0]!.name}`, `${extra[0]!.name}: ninguém pediu`)
+            : t(`Nobody ordered ${extra.length} items of invoice ${invoice.number}`, `Ninguém pediu ${extra.length} itens da nota ${invoice.number}`),
         money,
         invoices: [invoice.key],
         who: invoice.seller.name,
-        values: extra.slice(0, 5).map((item) => ({ from: 'invoice' as const, label: `Invoice ${invoice.number}, ${item.name}`, value: `${short(item.quantity)} ${item.unit}, ${reais(item.cost)}` })),
-        todo: 'Find out who asked for it before paying.',
+        values: extra.slice(0, 5).map((item) => ({ from: 'invoice' as const, label: `${t('Invoice', 'Nota')} ${invoice.number}, ${item.name}`, value: `${short(item.quantity)} ${item.unit}, ${reais(item.cost)}` })),
+        todo: t('Find out who asked for it before paying.', 'Descubra quem pediu antes de pagar.'),
       });
     }
   }
@@ -92,15 +101,17 @@ export function checkOrders(purchases: Invoice[], orders: OrderLine[]): Finding[
     found.push({
       about: 'order',
       level: 'note',
-      title: by.length ? `Part of ${line.name || line.code} hasn't been billed yet` : `${line.name || line.code} hasn't been billed yet`,
+      title: by.length
+        ? t(`Part of ${line.name || line.code} hasn't been billed yet`, `${line.name || line.code}: uma parte ainda não foi cobrada`)
+        : t(`${line.name || line.code} hasn't been billed yet`, `${line.name || line.code}: ainda não foi cobrado`),
       money: toCents(multiply(left, line.price)),
       invoices: by.map((one) => one.invoice.key),
       who: line.supplierName ?? by[0]?.invoice.seller.name ?? line.supplier ?? '',
       values: [
-        { from: 'order', label: `Order ${line.order}`, value: `${short(line.quantity)} ${line.unit ?? ''}`.trim() },
-        { from: 'invoice', label: 'Billed so far', value: short(received) },
+        { from: 'order', label: `${t('Order', 'Pedido')} ${line.order}`, value: `${short(line.quantity)} ${line.unit ?? ''}`.trim() },
+        { from: 'invoice', label: t('Billed so far', 'Cobrado até agora'), value: short(received) },
       ],
-      todo: 'Ask the supplier when the rest comes.',
+      todo: t('Ask the supplier when the rest comes.', 'Pergunte ao fornecedor quando chega o resto.'),
     });
   }
   return found;

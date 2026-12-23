@@ -1,3 +1,4 @@
+import { t } from '../language';
 import type { Movement } from '../read/bank';
 import type { Invoice } from '../read/invoice';
 import { toCents } from '../tax/decimal';
@@ -67,11 +68,11 @@ export function yearCsv({ months, total, suppliers }: Year): string {
   };
   const row = (name: string, sums: Sums) => [name, sums.bought, sums.sold, sums.paid, sums.received, sums.cbsIn, sums.ibsIn, sums.cbsOut, sums.ibsOut].map((value) => (typeof value === 'number' ? money(value) : value)).join(';');
   return [
-    'Month;Bought;Sold;Paid;Received;CBS on purchases;IBS on purchases;CBS on sales;IBS on sales',
+    t('Month;Bought;Sold;Paid;Received;CBS on purchases;IBS on purchases;CBS on sales;IBS on sales', 'Mês;Comprado;Vendido;Pago;Recebido;CBS nas compras;IBS nas compras;CBS nas vendas;IBS nas vendas'),
     ...months.map((month) => row(month.month, month)),
-    row('Year', total),
+    row(t('Year', 'Ano'), total),
     '',
-    'Supplier;CNPJ;Invoices;Bought;Matched to a payment',
+    t('Supplier;CNPJ;Invoices;Bought;Matched to a payment', 'Fornecedor;CNPJ;Notas;Comprado;Ligado a um pagamento'),
     ...suppliers.map((one) => [cell(one.name), `'${one.id}`, one.invoices, money(one.bought), money(one.settled)].join(';')),
   ].join('\r\n');
 }

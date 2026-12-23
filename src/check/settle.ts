@@ -1,3 +1,4 @@
+import { t } from '../language';
 import type { Movement } from '../read/bank';
 import type { Invoice } from '../read/invoice';
 import { count, reais, type Finding } from './finding';
@@ -25,7 +26,10 @@ export function duesOf(invoice: Invoice, side: 'seller' | 'buyer'): Due[] {
     value: one.value,
   }));
 }
-const day = (date: string): string => `${Number(date.slice(8))} ${'Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec'.split(' ')[Number(date.slice(5, 7)) - 1]} ${date.slice(0, 4)}`;
+const day = (date: string): string =>
+  t(`${Number(date.slice(8))} ${'Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec'.split(' ')[Number(date.slice(5, 7)) - 1]} ${date.slice(0, 4)}`, date.split('-').reverse().join('/'));
+/** "1 and 2" or "1 e 2". */
+const both = (parts: string[]): string => parts.join(t(' and ', ' e '));
 const days = (from: string, to: string): number => Math.round((Date.parse(to) - Date.parse(from)) / 86_400_000);
 
 /** Crosses invoices with one side of the statement: money that left for purchases, money that came in for sales. */
@@ -44,8 +48,8 @@ export function settle(invoices: Invoice[], movements: Movement[], cancelled: Se
   const last = movements.reduce((latest, one) => (one.date > latest ? one.date : latest), '');
   const findings: Finding[] = [];
   const paid = new Map<string, number>();
-  const bank = (payment: Payment) => ({ from: 'bank' as const, label: `${day(payment.date)}, ${payment.text || 'no text'}`, value: reais(payment.value) });
-  const bill = (due: Due) => ({ from: 'invoice' as const, label: `Invoice ${due.number}, due ${day(due.due)}`, value: reais(due.value) });
+  const bank = (payment: Payment) => ({ from: 'bank' as const, label: `${day(payment.date)}, ${payment.text || t('no text', 'sem texto')}`, value: reais(payment.value) });
+  const bill = (due: Due) => ({ from: 'invoice' as const, label: t(`Invoice ${due.number}, due ${day(due.due)}`, `Nota ${due.number}, vence em ${day(due.due)}`), value: reais(due.value) });
 
   for (const link of matching.links) {
     const list = link.dues.map((id) => all.get(id)!);
@@ -56,10 +60,13 @@ export function settle(invoices: Invoice[], movements: Movement[], cancelled: Se
       findings.push({
         ...about,
         level: 'note',
-        title: `${reais(link.withheld)} was kept from ${list.length > 1 ? 'invoices' : 'invoice'} ${list.map((due) => due.number).join(', ')}`,
+        title: t(
+          `${reais(link.withheld)} was kept from ${list.length > 1 ? 'invoices' : 'invoice'} ${list.map((due) => due.number).join(', ')}`,
+          `${reais(link.withheld)} ${list.length > 1 ? 'retidos das notas' : 'retidos da nota'} ${list.map((due) => due.number).join(', ')}`,
+        ),
         money: link.withheld,
         values: [...list.map(bill), bank(payment)],
-        todo: buying ? 'Check that this tax was paid to the government.' : 'Keep the proof: this tax counts as already paid.',
+        todo: buying ? t('Check that this tax was paid to the government.', 'Confira se esse imposto foi recolhido ao governo.') : t('Keep the proof: this tax counts as already paid.', 'Guarde o comprovante: esse imposto conta como já pago.'),
       });
     }
     const late = Math.max(...list.map((due) => days(due.due, payment.date)));
@@ -68,10 +75,12 @@ export function settle(invoices: Invoice[], movements: Movement[], cancelled: Se
       findings.push({
         ...about,
         level: 'note',
-        title: buying ? `Invoice ${list[0]!.number} was paid ${count(late, 'day')} late` : `${list[0]!.name} paid ${count(late, 'day')} late`,
+        title: buying
+          ? t(`Invoice ${list[0]!.number} was paid ${count(late, 'day')} late`, `A nota ${list[0]!.number} foi paga com ${count(late, 'dia')} de atraso`)
+          : t(`${list[0]!.name} paid ${count(late, 'day')} late`, `${list[0]!.name} pagou com ${count(late, 'dia')} de atraso`),
         money: 0,
         values: [...list.map(bill), bank(payment)],
-        todo: buying ? 'See whether interest was charged.' : 'Nothing to do, unless it keeps happening.',
+        todo: buying ? t('See whether interest was charged.', 'Veja se cobraram juros.') : t('Nothing to do, unless it keeps happening.', 'Nada a fazer, a não ser que continue acontecendo.'),
       });
     }
   }
@@ -85,12 +94,18 @@ export function settle(invoices: Invoice[], movements: Movement[], cancelled: Se
     findings.push({
       level: payment ? 'wrong' : 'note',
       about: 'invoice',
-      title: payment && buying ? `Invoice ${invoice.number} was cancelled and still paid` : `Invoice ${invoice.number} was cancelled`,
+      title: payment && buying
+        ? t(`Invoice ${invoice.number} was cancelled and still paid`, `A nota ${invoice.number} foi cancelada e paga mesmo assim`)
+        : t(`Invoice ${invoice.number} was cancelled`, `A nota ${invoice.number} foi cancelada`),
       money: payment ? payment.value : 0,
       invoices: [invoice.key],
       who: party(invoice),
-      values: [{ from: 'invoice', label: 'Cancelled by the seller', value: reais(invoice.total) }, ...(payment ? [bank(payment)] : [])],
-      todo: payment ? (buying ? 'Ask for the money back or for the invoice that replaced it.' : 'Give the money back or issue the invoice again.') : 'It is left out of every sum.',
+      values: [{ from: 'invoice', label: t('Cancelled by the seller', 'Cancelada pelo vendedor'), value: reais(invoice.total) }, ...(payment ? [bank(payment)] : [])],
+      todo: payment
+        ? buying
+          ? t('Ask for the money back or for the invoice that replaced it.', 'Peça o dinheiro de volta ou a nota que a substituiu.')
+          : t('Give the money back or issue the invoice again.', 'Devolva o dinheiro ou emita a nota de novo.')
+        : t('It is left out of every sum.', 'Ela fica fora de todas as somas.'),
     });
   }
 
@@ -99,12 +114,14 @@ export function settle(invoices: Invoice[], movements: Movement[], cancelled: Se
     findings.push({
       level: 'wrong',
       about: 'payment',
-      title: buying ? `Invoice ${due.number} may have been paid twice` : `${due.name} may have paid invoice ${due.number} twice`,
+      title: buying
+        ? t(`Invoice ${due.number} may have been paid twice`, `A nota ${due.number} pode ter sido paga duas vezes`)
+        : t(`${due.name} may have paid invoice ${due.number} twice`, `${due.name} pode ter pagado a nota ${due.number} duas vezes`),
       money: payment.value,
       invoices: [keyOf(due.id)],
       who: due.name,
       values: [bill(due), ...payments.filter((other) => other.value === payment.value && days(due.issued, other.date) >= 0 && recognize(other.text)?.has(due.supplier)).map(bank)],
-      todo: buying ? 'Ask the supplier for the money back or for a credit.' : 'Give it back or keep it as a credit.',
+      todo: buying ? t('Ask the supplier for the money back or for a credit.', 'Peça ao fornecedor o dinheiro de volta ou um crédito.') : t('Give it back or keep it as a credit.', 'Devolva ou deixe como crédito.'),
     });
 
   for (const { payment: id, options } of matching.questions) {
@@ -123,12 +140,15 @@ export function settle(invoices: Invoice[], movements: Movement[], cancelled: Se
     findings.push({
       level: 'ask',
       about: 'payment',
-      title: options.length === 1 ? `Is this payment for invoice ${lists[0]!.map((due) => due.number).join(' and ')}?` : `${reais(payment.value)} fits ${count(options.length, 'invoice')}. Which one is it?`,
+      title:
+        options.length === 1
+          ? `${t('Is this payment for invoice', lists[0]!.length > 1 ? 'Este pagamento é das notas' : 'Este pagamento é da nota')} ${both(lists[0]!.map((due) => due.number))}?`
+          : t(`${reais(payment.value)} fits ${count(options.length, 'invoice')}. Which one is it?`, `${reais(payment.value)} serve em ${count(options.length, 'nota')}. Qual delas é?`),
       money: payment.value,
       invoices: [...new Set(options.flat().map(keyOf))],
       who: new Set(lists.flat().map((due) => due.name)).size === 1 ? lists[0]![0]!.name : '',
-      values: [bank(payment), ...lists.map((list) => ({ from: 'invoice' as const, label: `${list.map((due) => `${due.name}, ${due.number}`).join(' and ')}, due ${day(list[0]!.due)}`, value: reais(list.reduce((sum, due) => sum + due.value, 0)) }))],
-      todo: 'Look at the receipt and write the number of the invoice in the payment next time.',
+      values: [bank(payment), ...lists.map((list) => ({ from: 'invoice' as const, label: `${both(list.map((due) => `${due.name}, ${due.number}`))}, ${t('due', 'vence em')} ${day(list[0]!.due)}`, value: reais(list.reduce((sum, due) => sum + due.value, 0)) }))],
+      todo: t('Look at the receipt and write the number of the invoice in the payment next time.', 'Olhe o comprovante e, da próxima vez, escreva o número da nota no pagamento.'),
     });
   }
 
@@ -157,23 +177,29 @@ export function settle(invoices: Invoice[], movements: Movement[], cancelled: Se
       findings.push({
         level: 'wrong',
         about: 'payment',
-        title: buying ? `Invoice ${due.number} was paid ${reais(Math.abs(more))} ${more > 0 ? 'above' : 'below'} its value` : `${due.name} paid ${reais(Math.abs(more))} ${more > 0 ? 'above' : 'below'} invoice ${due.number}`,
+        title: buying
+          ? t(`Invoice ${due.number} was paid ${reais(Math.abs(more))} ${more > 0 ? 'above' : 'below'} its value`, `A nota ${due.number} foi paga com ${reais(Math.abs(more))} a ${more > 0 ? 'mais' : 'menos'}`)
+          : t(`${due.name} paid ${reais(Math.abs(more))} ${more > 0 ? 'above' : 'below'} invoice ${due.number}`, `${due.name} pagou ${reais(Math.abs(more))} a ${more > 0 ? 'mais' : 'menos'} na nota ${due.number}`),
         money: Math.abs(more),
         invoices: [keyOf(due.id)],
         who: due.name,
         values: [bill(due), bank(payment)],
-        todo: more > 0 === buying ? 'If it is not interest, ask for it back.' : 'If there was no discount, this is still owed.',
+        todo: more > 0 === buying ? t('If it is not interest, ask for it back.', 'Se não forem juros, peça de volta.') : t('If there was no discount, this is still owed.', 'Se não houve desconto, isso ainda é devido.'),
       });
     } else if (who && theirs.length) {
       findings.push({
         level: 'wrong',
         about: 'payment',
-        title: buying ? `A payment to ${theirs[0]!.name} has no invoice` : `Money from ${theirs[0]!.name} has no invoice`,
+        title: buying
+          ? t(`A payment to ${theirs[0]!.name} has no invoice`, `Um pagamento para ${theirs[0]!.name} está sem nota`)
+          : t(`Money from ${theirs[0]!.name} has no invoice`, `Dinheiro de ${theirs[0]!.name} está sem nota`),
         money: payment.value,
         invoices: [],
         who: theirs[0]!.name,
         values: [bank(payment)],
-        todo: buying ? 'Ask the supplier for the invoice. Without it there is no credit and no proof.' : 'See whether an invoice was left to issue.',
+        todo: buying
+          ? t('Ask the supplier for the invoice. Without it there is no credit and no proof.', 'Peça a nota ao fornecedor. Sem ela não há crédito nem prova.')
+          : t('See whether an invoice was left to issue.', 'Veja se faltou emitir alguma nota.'),
       });
     } else strangers.push(payment);
   }
@@ -182,12 +208,15 @@ export function settle(invoices: Invoice[], movements: Movement[], cancelled: Se
     findings.push({
       level: 'note',
       about: 'payment',
-      title: buying ? `${count(strangers.length, 'payment')} of the statement ${strangers.length === 1 ? 'has' : 'have'} no invoice here` : `${count(strangers.length, 'deposit')} of the statement ${strangers.length === 1 ? 'has' : 'have'} no invoice here`,
+      title: t(
+        `${count(strangers.length, buying ? 'payment' : 'deposit')} of the statement ${strangers.length === 1 ? 'has' : 'have'} no invoice here`,
+        `${count(strangers.length, buying ? 'pagamento' : 'depósito')} do extrato ${strangers.length === 1 ? 'está' : 'estão'} sem nota aqui`,
+      ),
       money: strangers.reduce((sum, one) => sum + one.value, 0),
       invoices: [],
       who: '',
       values: strangers.sort((a, b) => b.value - a.value).slice(0, 8).map(bank),
-      todo: 'Wages, rent and fees are normal here. Look for purchases among them.',
+      todo: t('Wages, rent and fees are normal here. Look for purchases among them.', 'Salário, aluguel e tarifa são normais aqui. Procure compras entre eles.'),
     });
   }
 
@@ -198,12 +227,14 @@ export function settle(invoices: Invoice[], movements: Movement[], cancelled: Se
       findings.push({
         level: 'wrong',
         about: 'payment',
-        title: buying ? `Invoice ${due.number} was due and isn't on the statement` : `${due.name} hasn't paid invoice ${due.number}`,
+        title: buying
+          ? t(`Invoice ${due.number} was due and isn't on the statement`, `A nota ${due.number} venceu e não está no extrato`)
+          : t(`${due.name} hasn't paid invoice ${due.number}`, `${due.name} não pagou a nota ${due.number}`),
         money: due.value,
         invoices: [keyOf(id)],
         who: due.name,
-        values: [bill(due), { from: 'bank', label: `Statement until ${day(last)}`, value: 'nothing' }],
-        todo: buying ? 'Pay it, or find out whether another account did.' : 'Send a reminder.',
+        values: [bill(due), { from: 'bank', label: `${t('Statement until', 'Extrato até')} ${day(last)}`, value: t('nothing', 'nada') }],
+        todo: buying ? t('Pay it, or find out whether another account did.', 'Pague, ou veja se saiu de outra conta.') : t('Send a reminder.', 'Mande um lembrete.'),
       });
     }
   }
