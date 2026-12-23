@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Centavo: only what doesn't match</title>
+    <meta name="description" content="Crosses the invoices, orders and bank statement of a Brazilian company, recalculates CBS and IBS with the official tables, and shows only what doesn't match." />
+    <meta property="og:url" content="https://centavo-check.vercel.app" />
+    <meta property="og:image" content="https://centavo-check.vercel.app/share.jpg" />
+    <meta property="og:title" content="Centavo: only what doesn't match" />
+    <meta property="og:description" content="Invoices, orders and bank statement, crossed in the browser. Everything that is right stays out of the way." />
+    <meta property="og:type" content="website" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="628" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="theme-color" content="#2c2b8c" />
+    <link rel="icon" href="/icon.svg" type="image/svg+xml" />
+    <script type="module" src="/src/page/main.ts"></script>
+  </head>
+  <body>
+    <div class="carbon">
+      <header>
+        <strong class="brand">Centavo</strong>
+        <nav><a href="#findings">Findings</a><a href="#year">Year</a><a href="#close">How close it is</a><a href="https://github.com/jvsousalima/centavo">GitHub</a></nav>
+      </header>
+      <section id="open" aria-labelledby="title">
+        <div class="say">
+          <h1 id="title">Only what doesn't match</h1>
+          <p>Centavo crosses the invoices, the orders and the bank statement of a Brazilian company, works out the new taxes again with the official tables, and leaves out everything that is right.</p>
+          <div class="files">
+            <button id="choose" type="button">Open your files</button>
+            <input id="file" type="file" multiple accept=".xml,.zip,.csv,.txt,.ofx" hidden />
+            <button id="back" type="button" class="quiet" hidden>Back to the example</button>
+          </div>
+          <p class="small">XML or ZIP of the invoices, CSV of the orders, OFX or CSV of the bank. They are read here and never leave this page.</p>
+          <p id="status" role="status"></p>
+        </div>
+        <figure id="top"></figure>
+      </section>
+    </div>
+
+    <main>
+      <section id="findings" aria-labelledby="many">
+        <div class="heading">
+          <h2 id="many">Reading…</h2>
+          <p id="crossed"></p>
+        </div>
+        <div id="filters" role="group" aria-label="Which findings to show"></div>
+        <ol id="list"></ol>
+        <details id="problems" hidden><summary></summary><ul></ul></details>
+      </section>
+
+      <section id="year" aria-labelledby="yearTitle">
+        <div class="heading">
+          <h2 id="yearTitle">The year</h2>
+          <p id="yearSays"></p>
+        </div>
+        <div class="tools">
+          <label>Year <select id="which"></select></label>
+          <button id="csv" type="button" class="quiet">Download CSV</button>
+          <button id="print" type="button" class="quiet">Print</button>
+        </div>
+        <div class="scroll" tabindex="0" role="region" aria-label="Month by month"><table id="months"></table></div>
+        <h3>Suppliers</h3>
+        <div class="scroll" tabindex="0" role="region" aria-label="Suppliers"><table id="suppliers"></table></div>
+      </section>
+
+      <section id="close" aria-labelledby="closeTitle">
+        <div class="heading">
+          <h2 id="closeTitle">How close it is</h2>
+          <p>The federal government publishes its invoices and its payments. Each payment has a note that often says which invoice it settles. Centavo had to find the invoice without seeing the note.</p>
+        </div>
+        <div id="real" aria-hidden="true"><i class="right"></i><i class="asked"></i><i class="nothing"></i><i class="wrong"></i></div>
+        <ul id="shares">
+          <li class="right"><b>72.7%</b> linked to the right invoice</li>
+          <li class="asked"><b>22.1%</b> became a question, and the right invoice was usually among the options</li>
+          <li class="nothing"><b>3.4%</b> found nothing</li>
+          <li class="wrong"><b>1.8%</b> linked to the wrong invoice</li>
+        </ul>
+        <div class="columns">
+          <p>These are 21,939 payments for goods in October 2026, from agencies that weren't used to write the matching. The name of the supplier was on the statement, cut at 25 letters as banks do. With only the amount and the date it gets 38.4% right and 3.4% wrong, and asks about more than half.</p>
+          <p>The taxes follow the calculator that the Receita Federal published. Sixteen of its own test cases for goods pass here. Of 1,000 made-up items sent to its site, 945 came back the same. Of the other 55, 52 are what you get if the site uses rates for one day in December that aren't in the published tables. Three are still unexplained.</p>
+        </div>
+      </section>
+
+      <section id="limits" aria-labelledby="limitsTitle">
+        <h2 id="limitsTitle">What it doesn't do</h2>
+        <ul class="columns">
+          <li>It reads invoices of goods, NF-e and NFC-e. Invoices of services aren't read yet.</li>
+          <li>It leaves out Imposto Seletivo, fuel with a single tax and the special rates of sales to the government.</li>
+          <li>The official tables have rates only for 2026. From 2027 on it takes the rate on the invoice and checks the rest.</li>
+          <li>It doesn't ask the tax office whether an invoice exists, and it doesn't replace an accountant.</li>
+        </ul>
+        <p>The same check runs from the command line on a folder and ends with an error when something doesn't match, so a scheduled task can warn you. <a href="https://github.com/jvsousalima/centavo#run-it-every-night">See how</a>.</p>
+      </section>
+    </main>
+
+    <footer>
+      <p>Tax rules and tables: <a href="https://github.com/ReceitaFederal/calculadora-rtc-regime-regular">Receita Federal</a>, MIT. Payments and invoices for the test: Portal da Transparência, CGU. The company on this page is made up.</p>
+    </footer>
+    <p id="over" aria-hidden="true">Drop the files here</p>
+  </body>
+</html>

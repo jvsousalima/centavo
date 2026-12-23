@@ -1,0 +1,10 @@
+{
+  "app": "1.7.3",
+  "tables": "V0074",
+  "day": "2026-12-23",
+  "compared": 1000,
+  "equal": 945,
+  "worked": 647,
+  "refused": 298,
+  "different": 55
+}

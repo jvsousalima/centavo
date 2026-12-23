@@ -1,0 +1,30 @@
+{
+  "name": "centavo",
+  "homepage": "https://centavo-check.vercel.app",
+  "version": "0.1.0",
+  "type": "module",
+  "description": "Crosses invoices, orders and the bank statement of a Brazilian company, recalculates the new taxes and shows only what doesn't match",
+  "license": "MIT",
+  "private": true,
+  "scripts": {
+    "dev": "vite --port 5178 --strictPort",
+    "build": "tsc --noEmit && vite build",
+    "check": "tsx src/cli.ts",
+    "test": "vitest run"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/jvsousalima/centavo.git"
+  },
+  "devDependencies": {
+    "@fontsource-variable/encode-sans": "^5.3.1",
+    "@fontsource-variable/familjen-grotesk": "^5.3.1",
+    "@types/node": "^26.6.12",
+    "fflate": "^0.8.4",
+    "playwright-core": "^1.66.1",
+    "tsx": "^4.23.16",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.5",
+    "vitest": "^5.1.2"
+  }
+}

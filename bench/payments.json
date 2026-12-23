@@ -1,0 +1,34 @@
+{
+  "namedTuning": {
+    "payments": 20044,
+    "right": 14959,
+    "wrong": 324,
+    "asked": 4143,
+    "offered": 3243,
+    "nothing": 618
+  },
+  "bareTuning": {
+    "payments": 20044,
+    "right": 8825,
+    "wrong": 626,
+    "asked": 9790,
+    "offered": 6712,
+    "nothing": 803
+  },
+  "named": {
+    "payments": 21939,
+    "right": 15949,
+    "wrong": 393,
+    "asked": 4841,
+    "offered": 3763,
+    "nothing": 756
+  },
+  "bare": {
+    "payments": 21939,
+    "right": 8429,
+    "wrong": 753,
+    "asked": 11864,
+    "offered": 7504,
+    "nothing": 893
+  }
+}
